@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050506" />
+  <title>H.E.L.I.O.S.</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="scene-loading">
+  <img class="specimen-still" src="/assets/specimen-still.webp" width="1280" height="1280"
+       fetchpriority="high" alt="一颗双尖六棱晶体，晶壳由十八块晶片拼合，中央的能量核心透过晶缝发出冷光。">
+  <canvas id="crystalCanvas" class="crystal-canvas" role="img" aria-hidden="true" aria-label="可拖拽观察的符文晶核"></canvas>
+
+  <div class="ui-layer">
+    <div class="frame-marks" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="brand-wordmark" id="homeBtn" title="回到晶核并归于平静">H.E.L.I.O.S.</button>
+        <span class="tb-rule" aria-hidden="true"></span>
+        <div class="model-dropdown" id="modelPicker">
+          <button class="model-btn" id="modelTrigger" type="button" title="切换本地 Ollama 模型" aria-expanded="false" aria-controls="modelMenu">
+            <span class="led-dot" id="ollamaDot"></span>
+            <span id="modelNameLabel">qwen3.8:27b</span>
+            <svg class="chevron" width="8" height="5" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="m1 1 4 4 4-4" stroke="currentColor"/></svg>
+          </button>
+          <div class="dropdown-card hidden" id="modelMenu"></div>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <span class="run-clock hidden" id="runClock" aria-hidden="true">00:00.0</span>
+        <button class="core-status-btn" id="hudToggleBtn" title="查看系统与遥测状态" aria-expanded="false" aria-controls="statusSheet" aria-haspopup="dialog">
+          <span class="cs-prefix">CORE</span>
+          <span class="cs-dot" aria-hidden="true"></span>
+          <span class="cs-state" id="coreStateText">CALM</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="kinetic-bar" role="toolbar" aria-label="晶核形态、能量档位与镜头">
+      <span class="k-group" aria-hidden="true">形态</span>
+      <button class="k-btn" data-form="merged" title="晶片合为一颗完整晶体（也可双击画面切换）">合体</button>
+      <button class="k-btn" data-form="runes" title="晶片离开核心，在四周排成六个符文">符文</button>
+      <span class="k-group" aria-hidden="true">能级</span>
+      <button class="k-btn" data-tier="calm" title="平静：会话停止后的静息状态"><span class="k-idx" aria-hidden="true">0</span>平静</button>
+      <button class="k-btn" data-tier="run" title="能量运行：工作一档"><span class="k-idx" aria-hidden="true">I</span>运行</button>
+      <button class="k-btn" data-tier="overload" title="超载：工作二档，晶壳被能量撑开"><span class="k-idx" aria-hidden="true">II</span>超载</button>
+      <button class="k-btn" data-tier="rampage" title="暴走：工作三档，晶片外抛、间歇爆发"><span class="k-idx" aria-hidden="true">III</span>暴走</button>
+      <span class="k-group k-group-lens" aria-hidden="true">镜头</span>
+      <button class="lens-btn" id="lensBtn" type="button" aria-controls="crystalCanvas" title="近距离观察晶面与核心">近看</button>
+    </nav>
+
+    <main class="conversation-stage pointer-pass" id="stage">
+      <div class="stream-scroll hidden" id="timelineScroll" role="region" aria-label="对话记录" tabindex="0">
+        <div class="stream-col" id="timeline"></div>
+      </div>
+    </main>
+
+    <p class="corner-note" aria-hidden="true">
+      <span class="cn-k">RUNE CORE</span>
+      <span>十八晶片 · 六棱双锥</span>
+    </p>
+
+    <footer class="bottom-dock">
+      <div class="dock-inner">
+        <div class="composer" id="composerPill">
+          <textarea
+            id="promptInput"
+            class="capsule-textarea"
+            rows="1"
+            aria-label="输入指令或提问"
+            placeholder="输入指令或提问"
+          ></textarea>
+
+          <button class="stop-circle hidden" id="stopBtn" title="中断生成" aria-label="中断生成">
+            <span class="stop-sq"></span>
+          </button>
+
+          <button class="up-circle" id="sendBtn" title="发送 (Enter)" aria-label="发送" disabled>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 12.5V3.5M8 3.5L4.3 7.2M8 3.5L11.7 7.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sub-whisper">
+          <div class="sw-group">
+            <button class="sw-chip active" id="thinkCycleBtn" type="button">推演 · 智能</button>
+            <button class="sw-chip" id="ctxCycleBtn" type="button">记忆 · 32K</button>
+          </div>
+          <div class="sw-group">
+            <button class="sw-chip view-switch hidden" id="viewSwitchBtn" type="button" aria-controls="timelineScroll" aria-expanded="false">返回对话</button>
+            <button class="sw-chip hidden" id="clearRunBtn" type="button" title="清空本地对话记录">清空对话</button>
+            <span class="sw-hint" id="interactionHint">拖拽旋转 · 双击切换形态<span class="wheel-hint"> · 滚轮缩放</span><span class="pinch-hint"> · 双指缩放</span></span>
+            <span class="sw-key" aria-hidden="true">ENTER 发送</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div class="scrim hidden" id="scrim"></div>
+    <aside class="status-drawer" id="statusSheet" role="dialog" aria-modal="true" aria-label="系统遥测" inert>
+      <div class="sd-head">
+        <span class="sd-title">遥测<span class="sd-title-en">TELEMETRY</span></span>
+        <button class="sd-close" id="closeSheetBtn" aria-label="关闭系统遥测"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor"/></svg></button>
+      </div>
+
+      <div class="sd-body">
+        <div class="sd-section">
+          <div class="sd-row-top">
+            <span class="sd-k">模型<span class="sd-k-en">MODEL</span></span>
+            <span class="sd-badge" id="ollamaStatusText">LOCAL SHELL</span>
+          </div>
+          <div class="sd-kv">
+            <div><span>地址</span><span id="valHost">127.0.0.1:11434</span></div>
+            <div><span>当前模型</span><span id="valActiveModel">qwen3.8:27b</span></div>
+            <div><span>上下文窗口</span><span id="valCtxLimit">32,768</span></div>
+          </div>
+        </div>
+
+        <div class="sd-section">
+          <div class="sd-row-top">
+            <span class="sd-k">上下文<span class="sd-k-en">CONTEXT</span></span>
+            <span class="sd-val" id="inspCtxPct">0%</span>
+          </div>
+          <div class="sd-bar"><div class="sd-bar-fill" id="ctxMeterFill" style="width:0%"></div></div>
+          <div class="sd-kv">
+            <div><span>已用</span><span id="valTotalUsed">0</span></div>
+            <div><span>可用</span><span id="valFree">32,768</span></div>
+          </div>
+        </div>
+
+        <div class="sd-section">
+          <div class="sd-row-top">
+            <span class="sd-k">推理<span class="sd-k-en">INFERENCE</span></span>
+            <span class="sd-badge" id="inspKvBadge">STANDBY</span>
+          </div>
+          <div class="sd-kv">
+            <div><span>预填充</span><span id="valPrefill">—</span></div>
+            <div><span>解码速度</span><span id="valDecode">—</span></div>
+            <div><span>推演占比</span><span id="valThinkRatio">—</span></div>
+          </div>
+        </div>
+
+        <div class="sd-section">
+          <div class="sd-row-top">
+            <span class="sd-k">晶核<span class="sd-k-en">RUNE CORE</span></span>
+            <span class="sd-badge dim" id="crystalRenderMode">THREE.JS PBR</span>
+          </div>
+          <p class="sd-desc" id="crystalInfo">
+            十八块晶片围着一颗能量核心：合体时是一颗完整晶体，推演时飞出排成六个符文。开始工作进入「运行」，连续生成约 12 秒升为「超载」、约 32 秒升为「暴走」（推演阶段升温更快）；会话结束或中断后回到「平静」。右侧刻度可手动预览任一形态与档位。
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
