@@ -1,7 +1,7 @@
 # H.E.L.I.O.S. — Local Superintelligence Shell
 
 > **H.E.L.I.O.S.** (*Hyper-Engineered Local Intelligence & Orchestration System*)  
-> 面向本地 Ollama（`qwen3.8:27b`）打造的极简贾维斯式纯净 UI 外壳（零假数据、零第三方依赖，Python 3.9+ 即开即用）。
+> 连接本机 Ollama（`qwen3.8:27b`）的对话界面。界面中央是一块能量晶体：可以合成一整块，也可以展开成符文阵；随模型的工作状态在平静、运行、超载、暴走四档之间变化。只用 Python 3.9+ 标准库，无需安装依赖。
 
 ## 启动
 
